@@ -615,8 +615,15 @@ Section~\ref{sec:global} clears the partial flag and leaves the slice,
 the queues, and the keys in place.
 The multi-second trials and the drops stop.
 Sharing the worker cores with CFS was required for the collapse.
-The generator stays pinned to CPU~0, so it is not the task that
+In v7.0 the fair class is ordered above \texttt{ext}.
+The partial flag leaves fair active, so a waking CFS task on a worker
+core is chosen ahead of a Pulse task and preempts it.
+Global mode skips fair, so those tasks are dispatched inside Pulse
+instead, which is why clearing the flag removes the collapse.
+The generator stays pinned to CPU~0, so it is not the CFS task that
 changed on those cores.
+The ordering is taken from the kernel source.
+Preemption counts were not traced on this host.
 
 Once completions fall behind the open-loop offer, the queues fill and
 later events pay the backlog.
@@ -685,8 +692,11 @@ Section~\ref{sec:slice} and Section~\ref{sec:global} are one load and
 three trials, not a repeat of the four-load sweep.
 Global Pulse still keeps the workers on a separate queue from the
 spinner.
-At this load that no longer matters: the queue is shorter than the
-deadline, and the three keys tie.
+At this load the queue is shorter than the deadline, and the three
+keys tie.
+The remaining-work comparison never had the middle case: a queue long
+enough to change who runs next, still inside the deadline, while
+completions match the offer.
 This host did not show that remaining-work order beats a single
 well-behaved global queue.
 
@@ -705,10 +715,12 @@ deadline is no longer the one the application wrote.
 The mechanism is cheap.
 The ordering key is not useful while the queue is longer than the
 deadline, and once the queue is shorter the three keys tie.
+The comparison never ran in between those two, with enough wait for
+the key to matter and with throughput still matching the offer.
 
 Pulse is derived from \texttt{scx\_simple}.
 AI tools were used for design review, debugging, and drafting.
-The Zoom recording is at \url{ZOOM_LINK}.
+The Zoom recording is at \url{https://drive.google.com/file/d/14nqZUFBX_38YaLVMZ8k-s6VetCV5HT9P/view?usp=sharing}.
 Build and run instructions and the trial logs are at \url{https://github.com/AlagappanRa/cse506-pulse}.
 
 \begin{thebibliography}{9}
