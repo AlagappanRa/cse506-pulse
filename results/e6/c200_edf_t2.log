@@ -1,0 +1,7 @@
+scheduler: pulse ready mode=edf quota=4 bg_slice_us=2000 crit_slice_us=200 est_scale=100 partial=8
+obs calibrate_ns=973778 iters_per_us=2053
+obs analytical_capacity_eps=9964.0 lambda_eps=8967.6 policy=pulse
+obs elapsed_s=4.407 throughput_eps=9077.3
+obs queue_p50_us=8098 queue_p99_us=168209 service_p50_us=218 service_p99_us=1356
+obs completions=40000 drops=0 p50_us=8449 p99_us=168484 p999_us=199134 bg_iters=1488631381
+scheduler_tail: crit=128429 bg=33780 kick=58481 idle=46508 fallback=0 stale=9555

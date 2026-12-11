@@ -1,0 +1,7 @@
+scheduler: pulse ready mode=slack quota=4 bg_slice_us=2000 crit_slice_us=0 est_scale=100 partial=8
+obs calibrate_ns=822937 iters_per_us=2430
+obs analytical_capacity_eps=9964.0 lambda_eps=8967.6 policy=pulse
+obs elapsed_s=4.873 throughput_eps=8208.5
+obs queue_p50_us=91 queue_p99_us=227165 service_p50_us=192 service_p99_us=1428
+obs completions=40000 drops=0 p50_us=320 p99_us=227522 p999_us=393575 bg_iters=1958182751
+scheduler_tail: crit=146493 bg=29724 kick=47696 idle=81299 fallback=0 stale=2047

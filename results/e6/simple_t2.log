@@ -1,0 +1,7 @@
+scheduler: simple
+obs calibrate_ns=1025688 iters_per_us=1949
+obs analytical_capacity_eps=9964.0 lambda_eps=8967.6 policy=normal
+obs elapsed_s=4.404 throughput_eps=9081.7
+obs queue_p50_us=77 queue_p99_us=293 service_p50_us=117 service_p99_us=200
+obs completions=40000 drops=0 p50_us=219 p99_us=454 p999_us=747 bg_iters=2171220035
+scheduler_tail: 

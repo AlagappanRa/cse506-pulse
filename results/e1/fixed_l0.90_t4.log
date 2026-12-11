@@ -1,0 +1,6 @@
+scheduler: pulse ready mode=fixed quota=4 bg_slice_us=2000 est_scale=100 partial=8
+obs calibrate_ns=955568 iters_per_us=2092
+obs analytical_capacity_eps=9964.0 lambda_eps=8967.6 policy=pulse
+obs elapsed_s=22.341 throughput_eps=8952.0
+obs completions=200000 drops=0 p50_us=300 p99_us=79255 p999_us=111128 bg_iters=8652650384
+scheduler_tail: crit=656367 bg=137637 kick=161877 idle=379837 fallback=0 stale=0

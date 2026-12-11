@@ -1,0 +1,12 @@
+OK scale50_t1
+OK scale50_t2
+OK scale50_t3
+OK scale100_t1
+OK scale100_t2
+OK scale100_t3
+OK scale200_t1
+OK scale200_t2
+OK scale200_t3
+OK noise_t1
+OK noise_t2
+OK noise_t3

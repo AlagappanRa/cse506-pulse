@@ -1,0 +1,19 @@
+OK normal_burst_t1
+OK normal_burst_t2
+OK normal_burst_t3
+OK simple_burst_t1
+OK simple_burst_t2
+OK simple_burst_t3
+OK fifo_burst_t1
+OK fifo_burst_t2
+OK fifo_burst_t3
+OK fixed_burst_t1
+OK fixed_burst_t2
+OK fixed_burst_t3
+OK edf_burst_t1
+OK edf_burst_t2
+OK edf_burst_t3
+OK slack_burst_t1
+OK slack_burst_t2
+OK slack_burst_t3
+REST_DONE

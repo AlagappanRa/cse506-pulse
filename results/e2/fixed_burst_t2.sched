@@ -1,0 +1,12 @@
+pulse ready mode=fixed quota=4 bg_slice_us=2000 est_scale=100 partial=8
+crit=2557 bg=421 kick=748 idle=1086 fallback=0 stale=0
+crit=5432 bg=1674 kick=2072 idle=1759 fallback=0 stale=0
+crit=6326 bg=2104 kick=2498 idle=2035 fallback=0 stale=0
+crit=6581 bg=2165 kick=2534 idle=2035 fallback=0 stale=0
+crit=6834 bg=2227 kick=2570 idle=2035 fallback=0 stale=0
+crit=7104 bg=2293 kick=2620 idle=2035 fallback=0 stale=0
+crit=8884 bg=2981 kick=3575 idle=2778 fallback=0 stale=0
+crit=11635 bg=3384 kick=4086 idle=5010 fallback=0 stale=0
+crit=14655 bg=3472 kick=4186 idle=7930 fallback=0 stale=0
+crit=15526 bg=3786 kick=4512 idle=8470 fallback=0 stale=0
+EXIT: unregistered from user space

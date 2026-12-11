@@ -1,0 +1,745 @@
+% Paste this under the USENIX class. If the template already sets the
+% document class, delete the next line and the geometry package.
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage[margin=0.75in,columnsep=0.24in]{geometry}
+\usepackage{times}
+\usepackage{booktabs}
+\usepackage{pgfplots}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\pgfplotsset{compat=1.18}
+
+\title{\textsc{Pulse}: Ordering a Pipeline by Remaining Work in \texttt{sched\_ext}}
+\author{Alagappan Ramanathan}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Pulse is a \texttt{sched\_ext} policy for a four-stage pipeline.
+Critical threads and a background spinner use separate queues.
+Three modes share placement, slice, preemption, and quota, and differ
+only in the critical key: enqueue time, absolute deadline, or deadline
+minus remaining work.
+On a six-core AMD Ryzen~5~3600 the load-sweep medians favor global
+\texttt{scx\_simple}: median p99.9 stays under 300\,ms, and the median
+drop count is zero.
+Repeating the 90 percent, 200{,}000-event cell after the disk resync
+stopped makes the split sharper.
+\texttt{scx\_simple}'s three trials have p99.9 of about 0.8\,ms and
+drop nothing.
+Pulse at a 20\,ms critical slice and at 200\,$\mu$s still produces
+multi-second trials.
+Shortening the slice does not close the gap.
+Running Pulse as the global class does: the same cell stays near
+1\,ms and drops nothing.
+When the tail appears, it is queue wait rather than time in the stage.
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{Problem and motivation}
+A request that has already passed three stages has less slack than a
+request that has only been decoded, even when both share a deadline.
+Earliest-deadline order ignores that difference.
+Least slack does not.
+The question is whether publishing that remaining work to the kernel,
+and ordering threads by it, improves the tail of a small pipeline under
+contention.
+
+The measurements were taken on a dedicated Hetzner server, an AMD
+Ryzen~5~3600 with six identical cores and no efficiency cores, so a
+tail difference cannot be blamed on placement onto a slow core.
+
+\subsection{Contributions}
+Pulse answers the question inside \texttt{sched\_ext}.
+The contribution is the comparison, not a new theory.
+The mechanism is deliberately small: one 64-bit key per worker, two
+queues, and three modes that change only the key.
+The result on this host is negative for Pulse.
+\texttt{scx\_simple}, which does not know about the pipeline, has the
+short tail.
+Section~\ref{sec:disc} explains the sweep.
+Section~\ref{sec:slice} tests a shorter critical slice, and that test
+does not reverse the ranking.
+Section~\ref{sec:global} runs the same policy as the global class, and
+that does.
+
+\section{Background}
+
+\subsection{Deadlines, slack, and Linux}
+Earliest-deadline-first scheduling is optimal for deadlines on a
+uniprocessor when jobs are independent~\cite{liu73}.
+Least slack, or least laxity, instead ranks a job by the time left
+after subtracting the work still to do.
+Linux \texttt{SCHED\_DEADLINE} implements a bandwidth reservation, not
+an application-supplied remaining-work hint.
+
+\subsection{Prior approaches}
+User-space schedulers such as ghOSt and Syrup take hints from the
+application and apply a policy outside the kernel's default
+class~\cite{ghost21,syrup21}.
+Shinjuku, Shenango, and Caladan show that microsecond-scale tail
+latency needs both a fast dispatch path and a workload that yields the
+core often enough for that path to matter~\cite{shinjuku19,shenango19,caladan20}.
+
+\texttt{sched\_ext} lets a BPF program implement the scheduling class.
+The example \texttt{scx\_simple} keeps one global virtual-time
+queue~\cite{scxsimple}.
+Pulse starts from that program and adds a second queue plus a
+shared-memory key.
+Unlike ghOSt, the hint is a single aligned store on the wakeup path,
+not a message to a user-space agent.
+
+\section{Design and implementation}
+\label{sec:design}
+
+\subsection{Policy}
+Only threads placed in \texttt{SCHED\_EXT} run under Pulse
+(\texttt{SCX\_OPS\_SWITCH\_PARTIAL}), except in Section~\ref{sec:global},
+which clears that flag and schedules every task.
+A crash of the policy returns those threads to CFS instead of stalling
+the machine.
+Eight pipeline workers and one spinner are registered.
+The generator stays on CFS, pinned to CPU~0.
+
+\subsection{Key decisions}
+Each worker owns one slot in an mmapable array.
+The upstream stage writes the slot with a 64-bit release store before
+waking the worker.
+Bits 63--32 hold the low half of the absolute \texttt{CLOCK\_MONOTONIC}
+deadline, bit~31 marks the slot valid, and bits 30--0 hold remaining
+work in nanoseconds.
+The high half of the deadline is reconstructed from
+\texttt{bpf\_ktime\_get\_ns}.
+The deadline must fall within about 2.1\,s of the enqueue.
+Beyond that window the low 32 bits alias, so a multi-second backlog
+does not reconstruct a faithful deadline.
+The key is sampled when the worker is enqueued.
+A task already on a dispatch queue is not reordered in place.
+A worker that does not block keeps the current slice and reads the slot
+again only when that slice expires.
+An empty slot on a registered worker is treated as fixed priority and
+counted.
+A deadline already in the past is still used and counted as stale.
+One aligned store replaces a seqlock: a single 64-bit write does not tear.
+
+\subsection{Placement, preemption, and quota}
+The critical queue is ordered by \texttt{scx\_bpf\_dsq\_insert\_vtime}.
+Smaller keys run first.
+Fixed mode uses the enqueue timestamp.
+Earliest-deadline mode uses the deadline.
+Slack mode uses $\mathit{deadline} - C_{\mathrm{rem}} \times s / 100$,
+where $s$ is the estimate scale (100 means no scaling).
+The background queue keeps \texttt{scx\_simple}'s weighted virtual time
+and a 2\,ms slice.
+The critical slice is \texttt{SCX\_SLICE\_DFL}, 20\,ms, unless the
+loader overrides it.
+Section~\ref{sec:slice} sets that override to 200\,$\mu$s and leaves
+the background slice at 2\,ms.
+After $Q$ critical dispatches the scheduler dispatches one background
+task.
+$Q{=}0$ does not reserve a background turn.
+$Q{=}4$ is the default.
+If a critical task cannot take an idle CPU, Pulse preempts a CPU that
+is running background work or a looser key, provided that CPU is in the
+task's affinity mask.
+
+The benchmark is four stages (decode, signal, risk, order) with two
+workers each and a blocking queue of 8192 events per worker.
+Spins are calibrated at startup.
+The mix is 40 percent type A, 40 percent type B, and 20 percent type C.
+Per-stage spins are 40\,$\mu$s, except signal on C at 120\,$\mu$s and
+risk on B at 280\,$\mu$s.
+Deadlines from the intended arrival are 20\,ms, 20.2\,ms, and 40\,ms.
+The 200\,$\mu$s gap between A and B is smaller than B's extra remaining
+work, so earliest-deadline and slack order those two types differently.
+Arrivals are a seeded Poisson process.
+Latency is taken from the intended arrival, including events still
+queued when the generator has moved on.
+A dropped event, lost because a bounded queue was full, counts as a
+deadline miss.
+
+\section{Evaluation}
+
+\subsection{Setup}
+The host is an AMD Ryzen~5~3600: six identical cores, two threads
+each, no efficiency cores.
+Workers are pinned to logical CPUs 2--5, which are four distinct
+physical cores.
+Their SMT siblings are left idle.
+The governor is \texttt{performance}.
+The kernel is \texttt{7.0.0-43-generic}, with
+\texttt{CONFIG\_SCHED\_CLASS\_EXT} and \texttt{CONFIG\_DEBUG\_INFO\_BTF}
+enabled.
+Tools sources are Linux \texttt{v7.0}.
+A saturated run with no background work completes 9964 events per
+second.
+Loads below are fractions of that reference rate.
+It is not a ceiling: in the same sweep, \texttt{scx\_simple} at the
+110 percent setting has median throughput 10941 events per second.
+Each cell of the main sweep is five trials of 200{,}000 events, shuffled
+so host drift is shared.
+The root RAID was rebuilding during that sweep at a steady
+121--138\,MB/s.
+Recomputing one trial from its CSV matches the logged percentiles and
+the drop count.
+Per-cell deadline-miss rates below are medians over the five CSVs.
+
+\subsection{Workload}
+The pipeline and the event mix are those in Section~\ref{sec:design}.
+The main sweep uses a seeded Poisson process.
+A later block uses ON/OFF bursts with the same mean rate: 100\,ms at
+three times the mean rate, then 200\,ms idle.
+Background work is a spinner pinned to the same four cores as the
+workers, except in the capacity run that defines 9964 events per second.
+
+\subsection{Baselines and metrics}
+The baselines are the default scheduler (EEVDF), global
+\texttt{scx\_simple}, and \texttt{SCHED\_FIFO} priority 20 on the
+critical threads only.
+Pulse is reported in fixed, earliest-deadline, and slack modes.
+The metrics are p99.9 of latency from the intended arrival, the
+fraction of events that miss their deadline or are dropped, queue wait
+against service time, background iteration rate, and BPF callback time.
+
+\subsection{Load sweep}
+
+\begin{table}[t]
+\centering
+\caption{Two rows per policy: median p99.9 (ms), then the deadline-miss fraction.}
+\label{tab:e1}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Policy & 50\% & 75\% & 90\% & 110\% \\
+\midrule
+normal & 4738 & 9024 & 9471 & 11700 \\
+miss & .78 & .90 & .95 & .94 \\
+simple & 284 & 247 & 227 & 96 \\
+miss & .21 & .04 & .05 & .01 \\
+FIFO & 5908 & 14819 & 14616 & 7841 \\
+miss & .96 & .97 & .94 & .88 \\
+fixed & 8742 & 8863 & 5266 & 9546 \\
+miss & .84 & .78 & .67 & .60 \\
+EDF & 6068 & 4323 & 11039 & 8882 \\
+miss & .51 & .77 & .96 & .98 \\
+slack & 11095 & 9276 & 11802 & 14566 \\
+miss & .73 & .56 & .87 & .97 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=3.2cm,
+  xlabel={Offered load},
+  ylabel={p99.9 (ms)},
+  ymode=log, ymin=30, ymax=30000,
+  xtick={0.5,0.75,0.9,1.1},
+  legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west},
+  tick label style={font=\scriptsize},
+  label style={font=\scriptsize},
+]
+\addplot coordinates {(0.5,4738) (0.75,9024) (0.9,9471) (1.1,11700)};
+\addlegendentry{normal}
+\addplot coordinates {(0.5,284) (0.75,247) (0.9,227) (1.1,96)};
+\addlegendentry{simple}
+\addplot coordinates {(0.5,5908) (0.75,14819) (0.9,14616) (1.1,7841)};
+\addlegendentry{FIFO}
+\addplot coordinates {(0.5,8742) (0.75,8863) (0.9,5266) (1.1,9546)};
+\addlegendentry{fixed}
+\addplot coordinates {(0.5,6068) (0.75,4323) (0.9,11039) (1.1,8882)};
+\addlegendentry{EDF}
+\addplot coordinates {(0.5,11095) (0.75,9276) (0.9,11802) (1.1,14566)};
+\addlegendentry{slack}
+\end{axis}
+\end{tikzpicture}
+\caption{Median p99.9. The vertical axis is logarithmic.}
+\label{fig:e1}
+\end{figure}
+
+Table~\ref{tab:e1} and Figure~\ref{fig:e1} report medians.
+\texttt{scx\_simple} is the only policy whose median p99.9 stays under
+300\,ms.
+Its median miss rate is 0.21, 0.04, 0.05, and 0.01 as the load rises.
+That series is not monotone, and it is a median.
+Pulse's three modes sit in the same band as the default scheduler.
+Slack is not better than earliest deadline.
+FIFO is worse than the default scheduler at 75 and 90 percent.
+The completion rate is sharper than the tail.
+The median \texttt{scx\_simple} trial matches the offer at every load,
+ratio 1.00, with p50 near 0.3\,ms.
+At 50 percent, FIFO, fixed, and slack are already behind the offer
+(ratios 0.72, 0.66, and 0.74).
+Earliest-deadline at 50 percent is 0.98, next to the default
+scheduler's 0.96.
+At 90 percent, slack completes 4179 events per second against an offer
+of 8968, earliest-deadline completes 5078, fixed 7039, the default
+scheduler 6089, and FIFO 3530.
+Fixed's median ratio across the four loads is 0.66, 0.57, 0.78, and
+0.59.
+The miss fractions are the second row of Table~\ref{tab:e1} and
+Figure~\ref{fig:miss}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=2.8cm,
+  xlabel={Offered load},
+  ylabel={Deadline-miss fraction},
+  ymin=0, ymax=1,
+  xtick={0.5,0.75,0.9,1.1},
+  legend style={font=\scriptsize, at={(0.98,0.02)}, anchor=south east},
+  tick label style={font=\scriptsize},
+  label style={font=\scriptsize},
+]
+\addplot coordinates {(0.5,0.78) (0.75,0.90) (0.9,0.95) (1.1,0.94)};
+\addlegendentry{normal}
+\addplot coordinates {(0.5,0.21) (0.75,0.04) (0.9,0.05) (1.1,0.01)};
+\addlegendentry{simple}
+\addplot coordinates {(0.5,0.96) (0.75,0.97) (0.9,0.94) (1.1,0.88)};
+\addlegendentry{FIFO}
+\addplot coordinates {(0.5,0.84) (0.75,0.78) (0.9,0.67) (1.1,0.60)};
+\addlegendentry{fixed}
+\addplot coordinates {(0.5,0.51) (0.75,0.77) (0.9,0.96) (1.1,0.98)};
+\addlegendentry{EDF}
+\addplot coordinates {(0.5,0.73) (0.75,0.56) (0.9,0.87) (1.1,0.97)};
+\addlegendentry{slack}
+\end{axis}
+\end{tikzpicture}
+\caption{Median deadline-miss fraction. Same trials as Figure~\ref{fig:e1}.}
+\label{fig:miss}
+\end{figure}
+
+At 90 percent the trial spread is wide enough that the median alone
+hides it.
+Table~\ref{tab:spread} gives the minimum, median, and maximum p99.9 in
+that column.
+\texttt{scx\_simple}'s worst trial in that column is 5352\,ms, and
+that trial drops 27{,}573 events.
+It is below FIFO's best trial (5678\,ms) and above the best trials of
+slack (5177\,ms), the default scheduler (1886\,ms), and fixed
+(111\,ms).
+Two of the five fixed trials complete every event, at 111\,ms and
+220\,ms.
+The cells are two regimes.
+That is why the paper reports five trials, and why a median is not a
+description of every trial.
+
+\begin{table}[t]
+\centering
+\caption{p99.9 at 90 percent load, min / median / max across five
+trials (ms).}
+\label{tab:spread}
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Policy & Min & Median & Max \\
+\midrule
+normal & 1886 & 9471 & 16107 \\
+simple & 1 & 227 & 5352 \\
+FIFO & 5678 & 14616 & 21603 \\
+fixed & 111 & 5266 & 15029 \\
+EDF & 7609 & 11039 & 23089 \\
+slack & 5177 & 11802 & 14794 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Latency decomposition}
+A second set of runs, after the RAID rebuild finished, uses 40{,}000
+events and ON/OFF bursts at a mean rate of 90 percent.
+Service time, the calibrated spins, has median p50 between 0.1 and
+0.3\,ms for every policy.
+Queue wait accounts for the p99: 60\,ms for \texttt{scx\_simple},
+97\,ms for earliest deadline, 160\,ms for fixed, 249\,ms for slack,
+1.0\,s for the default scheduler, and 5.4\,s for FIFO.
+These runs are shorter than the load sweep, so the absolute tails are
+smaller.
+The split is the point.
+Queue wait, not the spin, accounts for the p99.
+That wait is time in the stage queues, including events ahead of this
+one while the worker is busy.
+It was not split into wakeup-to-run.
+Queue-wait p99 and end-to-end p99 are the same number for every policy,
+so the tail is the backlog in the stage queues, not a separate wait
+for a core.
+Figure~\ref{fig:queue} is that comparison.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=2.8cm,
+  ybar, bar width=5pt,
+  ylabel={p99 (ms)},
+  ymode=log, ymin=10, ymax=10000,
+  symbolic x coords={simple,EDF,fixed,slack,normal,FIFO},
+  xtick=data,
+  x tick label style={font=\scriptsize, rotate=30, anchor=east},
+  tick label style={font=\scriptsize},
+  label style={font=\scriptsize},
+  legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west},
+]
+\addplot coordinates {(simple,60) (EDF,97) (fixed,160) (slack,249) (normal,1043) (FIFO,5429)};
+\addlegendentry{end-to-end}
+\addplot coordinates {(simple,60) (EDF,97) (fixed,160) (slack,248) (normal,1042) (FIFO,5428)};
+\addlegendentry{queue wait}
+\end{axis}
+\end{tikzpicture}
+\caption{Burst runs at 90 percent mean load. The two bars match.
+Service p50 is 0.1--0.3\,ms and is omitted.}
+\label{fig:queue}
+\end{figure}
+
+\subsection{Quota, estimate error, and overhead}
+Varying the quota from 0 to 16, slack only, does not trace a clean
+tradeoff.
+Background iteration rate stays within about 290--435 million iterations
+per second.
+The critical p99 values in a cell often span two orders of magnitude.
+The $Q{=}8$ cell is the median of trials at 0.4, 1.6, and 200\,ms.
+The 0.5\,ms entry at half scale is the median of 0.4, 0.5, and
+170\,ms.
+An extra uniform $\pm$50 percent error on the unscaled estimate has
+the same shape: trials at 0.8, 91, and 835\,ms, median 91\,ms.
+With BPF statistics enabled, \texttt{select\_cpu}, \texttt{enqueue},
+and \texttt{dispatch} cost about 490, 770, and 410\,ns per call.
+On a 10{,}000-event slack run at 50 percent load, 1692 of 33591
+critical enqueues, about 5 percent, carried a deadline that was already
+past.
+That fraction is for a short, light run.
+Section~\ref{sec:slice} is the saturated one.
+No registered worker had an empty slot.
+Table~\ref{tab:knobs} collects the medians, which hide the split.
+
+\begin{table}[t]
+\centering
+\caption{Slack at 90 percent. Left: quota. Right: remaining-work scale.
+Median p99 in ms. Background rate is iterations per second.}
+\label{tab:knobs}
+\scriptsize
+\begin{tabular}{@{}rrr@{\hspace{1.2em}}lr@{}}
+\toprule
+$Q$ & p99 & bg / s & Scale & p99 \\
+\midrule
+0 & 158 & 291M & 0.5$\times$ & 0.5 \\
+1 & 65 & 389M & 1$\times$ & 90 \\
+2 & 99 & 382M & 2$\times$ & 179 \\
+4 & 153 & 394M & $\pm$50\% & 91 \\
+8 & 1.6 & 435M & & \\
+16 & 127 & 373M & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Critical slice}
+\label{sec:slice}
+The load sweep ran while the root RAID was rebuilding.
+After that resync was suspended, the 90 percent cell was repeated at
+the same length: 200{,}000 events, three trials, and one shared seed
+per trial across modes.
+The critical slice was left at 20\,ms and then set to 200\,$\mu$s.
+The background slice stayed 2\,ms.
+Table~\ref{tab:slice} is p99.9 on that quiet disk.
+
+\begin{table}[t]
+\centering
+\caption{p99.9 (ms) at 90 percent after the resync was suspended.
+Three trials of 200{,}000 events. \texttt{scx\_simple} has no Pulse
+slice.}
+\label{tab:slice}
+\scriptsize
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Policy & Slice & Min & Median & Max \\
+\midrule
+simple & -- & 0.8 & 0.8 & 0.9 \\
+fixed & 20\,ms & 305 & 490 & 4914 \\
+EDF & 20\,ms & 249 & 272 & 11172 \\
+slack & 20\,ms & 230 & 2386 & 6123 \\
+fixed & 200\,$\mu$s & 413 & 2852 & 4901 \\
+EDF & 200\,$\mu$s & 241 & 514 & 2398 \\
+slack & 200\,$\mu$s & 152 & 2452 & 4285 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\texttt{scx\_simple}'s three trials drop nothing, and its median
+throughput is 8974 events per second against an offer of 8968.
+Seven of the eighteen Pulse trials drop events.
+The worst is earliest-deadline at 20\,ms: p99.9 of 11.2\,s and
+51{,}674 drops.
+The 200\,$\mu$s rows are not lower.
+Fixed at 200\,$\mu$s has median p99.9 of 2.9\,s, and slack's median is
+2.5\,s there against 2.4\,s at 20\,ms.
+A shorter pass of 40{,}000 events, adding a 1\,ms slice, has the same
+shape: \texttt{scx\_simple}'s p99 stays under 0.5\,ms, and Pulse still
+ranges from under 1\,ms to 2.5\,s.
+Slice length is not what separates the two schedulers on this host.
+
+\subsection{Global class}
+\label{sec:global}
+The slice runs kept the partial class.
+Only the eight workers and the spinner were in Pulse.
+The same 90 percent cell, the same three seeds, and the same 20\,ms
+slice were run again with \texttt{SCX\_OPS\_SWITCH\_PARTIAL} clear, so
+Pulse schedules every task.
+Workers stay on the critical queue.
+Every task without a slot, including the generator and the spinner,
+uses the background queue.
+The spinner was already in Pulse during the partial runs.
+The generator stays pinned to CPU~0, so it still does not share the
+worker cores.
+What changes on those cores is that CFS no longer schedules the other
+runnable tasks there.
+Table~\ref{tab:global} is p99.9.
+
+\begin{table}[t]
+\centering
+\caption{p99.9 (ms) at 90 percent, same three seeds, 20\,ms critical
+slice. Partial is Table~\ref{tab:slice}. Global clears
+\texttt{SCX\_OPS\_SWITCH\_PARTIAL}.}
+\label{tab:global}
+\scriptsize
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Policy & Class & Min & Median & Max \\
+\midrule
+simple & global & 0.8 & 0.8 & 0.9 \\
+fixed & partial & 305 & 490 & 4914 \\
+EDF & partial & 249 & 272 & 11172 \\
+slack & partial & 230 & 2386 & 6123 \\
+fixed & global & 0.7 & 0.7 & 219 \\
+EDF & global & 0.6 & 0.7 & 0.7 \\
+slack & global & 0.5 & 0.7 & 0.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The nine global trials drop nothing.
+Eight of them have p99.9 under 1\,ms.
+The ninth is fixed, on the seed whose partial run was multi-second,
+and its p99.9 is 219\,ms.
+Four of the nine partial trials drop events, and the worst p99.9 is
+11.2\,s.
+Slack, earliest-deadline, and fixed do not separate once the class is
+global.
+They sit near 0.7\,ms, with \texttt{scx\_simple}.
+A 20\,ms deadline and a sub-millisecond queue leave the key with
+nothing to reorder.
+Median throughput on the global trials is 8974 events per second
+against an offer of 8968.
+No global trial had a stale key.
+
+\section{Discussion}
+\label{sec:disc}
+
+\subsection{Explaining the results}
+The seconds in Table~\ref{tab:e1} are not the cost of a 20\,ms slice
+added once.
+They are the integral of a throughput deficit.
+The offer at 90 percent is 8968 events per second for about 22\,s
+(200{,}000 events).
+Slack completes 4179 of those per second, a deficit of about 4800 per
+second.
+Over the arrival window that is on the order of 10\textsuperscript{5}
+events that cannot be in service at once.
+The queues hold 8192 events per worker, so the surplus is dropped.
+Dividing 8192 by the pipeline rate of 4179 treats that rate as if it
+drained one worker's queue.
+Each event visits four stages, and risk is the slow stage, so a worker
+drains more slowly than 4179 per second.
+The wait is several seconds, which is the range of the multi-second
+p99.
+A policy whose completion rate matches the offer never enters this
+regime.
+In the sweep, the median \texttt{scx\_simple} trial does that: ratio
+1.00, p50 near 0.3\,ms, and no drops.
+One 90 percent trial does not.
+Its p99.9 is 5352\,ms, with 27{,}573 drops.
+After the resync stopped, the three repeats in Section~\ref{sec:slice}
+all match the offer and drop nothing.
+The question is why Pulse, FIFO, and EEVDF fall short of the offer on
+the trials that collapse, while \texttt{scx\_simple} does not.
+
+Service time rules itself out.
+In the burst runs the spins are 0.1--0.3\,ms at the median, for every
+policy, and the callback times are under a microsecond.
+The lost events are not burned inside BPF or inside the stage.
+The queue-wait numbers are that backlog.
+They do not show a worker that is runnable and waiting out a slice.
+
+\texttt{scx\_simple} puts every thread, including the generator and the
+spinner, on one virtual-time queue and uses the original dispatch path:
+one queue, moved to the local queue of whichever core is free.
+A worker that blocks on an empty queue leaves the core, and the next
+wakeup is just another task in that same queue.
+Nothing in the policy prefers an early stage over a late one.
+
+Pulse does not have that property, and the three modes separate one
+effect from the others.
+Slack's key is the deadline minus remaining work.
+Remaining work is largest in the upstream stages, especially for the
+fat risk event, so those workers have the smaller keys and win the
+critical queue.
+The order stage, which is what actually completes an event, has little
+remaining work, a larger key, and waits.
+Upstream cores stay busy and completions fall.
+The rates match that story: at every load, slack completes fewer events
+than earliest-deadline (3699 vs.\ 4903 at 50 percent, 4179 vs.\ 5078 at
+90 percent, 3607 vs.\ 5595 at 110 percent).
+That is a reason for slack to lose to earliest deadline.
+It is not a reason for all three modes to lose to \texttt{scx\_simple}.
+Earliest-deadline gives every stage of one request the same key, so it
+does not systematically prefer the stage that has not finished.
+It still misses the offer at 90 and 110 percent in the sweep, so stage
+bias is not the only loss there.
+
+Fixed mode ignores the deadline and orders critical threads by enqueue
+time.
+Its stale counter stays at zero.
+It still misses the offer in the sweep, so a deadline key is not
+required for the deficit.
+The three modes share a partial class, a second queue, preemption, and
+a critical slice.
+A queued entry is not reordered when a tighter key is published, so
+Section~\ref{sec:slice} is a direct test of residual-slice delay.
+Shortening the slice to 200\,$\mu$s leaves the multi-second trials,
+including a 4.9\,s fixed trial with a stale count of zero.
+Section~\ref{sec:global} clears the partial flag and leaves the slice,
+the queues, and the keys in place.
+The multi-second trials and the drops stop.
+Sharing the worker cores with CFS was required for the collapse.
+The generator stays pinned to CPU~0, so it is not the task that
+changed on those cores.
+
+Once completions fall behind the open-loop offer, the queues fill and
+later events pay the backlog.
+The keys would matter only while that backlog is shorter than the
+20--40\,ms deadline.
+On the quiet-machine slack trials that do collapse, 22 to 63 percent of
+critical enqueues already carry a past deadline.
+A p99.9 of 11\,s is also outside the 2.1\,s reconstruction window, so
+the key in that trial is not a faithful deadline.
+The 5 percent figure earlier in the evaluation is the wrong regime.
+The short burst runs still separate the keys, because the queue has
+not integrated for twenty seconds: earliest-deadline p99 is 97\,ms,
+fixed 160\,ms, slack 249\,ms.
+Slack is worst of the three there as well, which is the upstream-bias
+effect before the queues have saturated.
+
+FIFO is a longer hold with no remaining-work key.
+Equal-priority \texttt{SCHED\_FIFO} threads are round-robin at the
+realtime timeslice, which is much longer than 20\,ms.
+Completion rate falls to about 3500--5600 per second, the lowest of the
+set, and the tail is the longest.
+EEVDF keeps the spinner in the same fair share as the workers.
+At 50 percent it still matches the offer (ratio 0.96), but p50 is
+already 587\,ms because the spinner and the eight workers share the
+cores evenly.
+At 75 percent the completion rate drops to 0.71 of the offer and drops
+begin.
+Being fair to a spinner that never finishes is how a policy loses a
+pipeline that only makes progress when the last stage runs.
+
+Table~\ref{tab:knobs} is the same split on a shorter budget.
+The medians move the way a biased key predicts.
+They do not show that a rescaled slack would have matched the offer in
+the load sweep.
+
+\subsection{Trade-offs}
+The quota sweep does not change the conclusion, and neither does the
+slice.
+Dispatching the spinner on every critical task or on every sixteenth
+changes its share of dispatches, and Table~\ref{tab:knobs} shows the
+background rate staying in one band while the p99 inside a cell does
+not.
+Callback time cannot be the tail either: a 770\,ns enqueue is three
+orders of magnitude under the queue wait above.
+The tradeoff Pulse was built to expose, remaining work against a bare
+deadline, is visible in the short burst runs, where slack is worst of
+the three Pulse modes.
+In the long sweep, and again in Section~\ref{sec:slice}, trials that
+fall behind the offer hide that comparison under the backlog.
+
+Table~\ref{tab:spread} is two regimes, not a factor-of-two cloud.
+Rebuild speed was flat, and p99 did not trend with percent complete
+(median late-to-early ratio 0.99).
+Removing the resync shrinks the tails without reversing the partial
+ranking.
+Section~\ref{sec:global} is what removes the multi-second trials.
+
+\subsection{Limitations}
+Limits follow from the setup.
+SMT siblings were not offlined.
+Boost was left on.
+Wakeup-to-run was not traced separately from queue wait.
+The burst runs and the 40{,}000-event slice pass are shorter than
+Table~\ref{tab:e1} and should not be read as a second copy of it.
+Section~\ref{sec:slice} and Section~\ref{sec:global} are one load and
+three trials, not a repeat of the four-load sweep.
+Global Pulse still keeps the workers on a separate queue from the
+spinner.
+At this load that no longer matters: the queue is shorter than the
+deadline, and the three keys tie.
+This host did not show that remaining-work order beats a single
+well-behaved global queue.
+
+\section{Conclusion}
+Pulse isolates remaining-work order from bare priority and from
+earliest deadline, using one shared-memory word and two queues.
+On this Ryzen host the isolation succeeds and the hypothesis does not.
+\texttt{scx\_simple} delivers the short tail.
+Pulse's bad trials are a backlog behind a completion rate that has
+fallen below the offer.
+A 200\,$\mu$s slice does not stop those trials.
+Running the same policy as the global class does.
+By the time a key is read on a collapsed partial run, the deadline it
+names has often already passed, and past about 2.1\,s the stored
+deadline is no longer the one the application wrote.
+The mechanism is cheap.
+The ordering key is not useful while the queue is longer than the
+deadline, and once the queue is shorter the three keys tie.
+
+Pulse is derived from \texttt{scx\_simple}.
+AI tools were used for design review, debugging, and drafting.
+The Zoom recording is at \url{ZOOM_LINK}.
+Build and run instructions and the trial logs are at \url{CODE_LINK}.
+
+\begin{thebibliography}{9}
+\bibitem{liu73}
+C.~L. Liu and J.~W. Layland.
+Scheduling algorithms for multiprogramming in a hard-real-time environment.
+\emph{Journal of the ACM}, 20(1), 1973.
+\bibitem{ghost21}
+J.~T. Humphries et al.
+ghOSt: Fast and flexible user-space delegation of Linux scheduling.
+In \emph{SOSP}, 2021.
+\bibitem{syrup21}
+K.~Kaffes et al.
+Syrup: User-defined scheduling across the stack.
+In \emph{SOSP}, 2021.
+\bibitem{shinjuku19}
+K.~Kaffes et al.
+Shinjuku: Preemptive scheduling for microsecond-scale tail latency.
+In \emph{NSDI}, 2019.
+\bibitem{shenango19}
+A.~Ousterhout et al.
+Shenango: Achieving high CPU efficiency for latency-sensitive datacenter workloads.
+In \emph{NSDI}, 2019.
+\bibitem{caladan20}
+J.~Fried et al.
+Caladan: Mitigating interference at microsecond timescales.
+In \emph{OSDI}, 2020.
+\bibitem{scxsimple}
+T.~Heo, D.~Vernet, and others.
+\texttt{scx\_simple}, \texttt{tools/sched\_ext} in the Linux kernel.
+Meta Platforms, GPL-2.0.
+\end{thebibliography}
+
+\end{document}

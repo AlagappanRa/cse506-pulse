@@ -1,0 +1,29 @@
+pulse ready mode=fixed quota=4 bg_slice_us=2000 est_scale=100 partial=8
+crit=29217 bg=7300 kick=8538 idle=11069 fallback=0 stale=0
+crit=58410 bg=15348 kick=17839 idle=20190 fallback=0 stale=0
+crit=85789 bg=22665 kick=26172 idle=29127 fallback=0 stale=0
+crit=113252 bg=30169 kick=34719 idle=37788 fallback=0 stale=0
+crit=140571 bg=37581 kick=43098 idle=46810 fallback=0 stale=0
+crit=168760 bg=45331 kick=51874 idle=55935 fallback=0 stale=0
+crit=197573 bg=53183 kick=60890 idle=65908 fallback=0 stale=0
+crit=225395 bg=60882 kick=69752 idle=74539 fallback=0 stale=0
+crit=253365 bg=68500 kick=78445 idle=83449 fallback=0 stale=0
+crit=275725 bg=74769 kick=85487 idle=90126 fallback=0 stale=0
+crit=279557 bg=76001 kick=86782 idle=90841 fallback=0 stale=0
+crit=279788 bg=76057 kick=86800 idle=90841 fallback=0 stale=0
+crit=279999 bg=76110 kick=86819 idle=90841 fallback=0 stale=0
+crit=280236 bg=76167 kick=86843 idle=90841 fallback=0 stale=0
+crit=280492 bg=76230 kick=86872 idle=90841 fallback=0 stale=0
+crit=280744 bg=76293 kick=86900 idle=90841 fallback=0 stale=0
+crit=280995 bg=76353 kick=86936 idle=90841 fallback=0 stale=0
+crit=281248 bg=76414 kick=86970 idle=90841 fallback=0 stale=0
+crit=281502 bg=76476 kick=87002 idle=90841 fallback=0 stale=0
+crit=281753 bg=76537 kick=87035 idle=90841 fallback=0 stale=0
+crit=282004 bg=76598 kick=87073 idle=90841 fallback=0 stale=0
+crit=282276 bg=76664 kick=87127 idle=90841 fallback=0 stale=0
+crit=282728 bg=76809 kick=87283 idle=90926 fallback=0 stale=0
+crit=285383 bg=77727 kick=88521 idle=92331 fallback=0 stale=0
+crit=288430 bg=78063 kick=88951 idle=94947 fallback=0 stale=0
+crit=290563 bg=79925 kick=90805 idle=95205 fallback=0 stale=0
+crit=290563 bg=79925 kick=90805 idle=95205 fallback=0 stale=0
+EXIT: unregistered from user space

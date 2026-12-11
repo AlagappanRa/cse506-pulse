@@ -1,0 +1,7 @@
+pulse ready mode=fixed quota=4 bg_slice_us=2000 crit_slice_us=0 est_scale=100 partial=8
+crit=31214 bg=4399 kick=5566 idle=22817 fallback=0 stale=0
+crit=64716 bg=9182 kick=11653 idle=47052 fallback=0 stale=0
+crit=97685 bg=13768 kick=17402 idle=71405 fallback=0 stale=0
+crit=130478 bg=18311 kick=23131 idle=95587 fallback=0 stale=0
+crit=147938 bg=20722 kick=26164 idle=108488 fallback=0 stale=0
+EXIT: unregistered from user space

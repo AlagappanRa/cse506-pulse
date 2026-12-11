@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="420">
+<rect width="100%" height="100%" fill="white"/>
+<text x="70" y="28" font-family="Georgia" font-size="16">E1 p99.9 latency vs offered load</text>
+<line x1="70" y1="340.0" x2="590" y2="340.0" stroke="#eee"/>
+<text x="8" y="344.0" font-size="11" font-family="sans-serif">10 ms</text>
+<line x1="70" y1="255.2" x2="590" y2="255.2" stroke="#eee"/>
+<text x="8" y="259.2" font-size="11" font-family="sans-serif">100 ms</text>
+<line x1="70" y1="170.4" x2="590" y2="170.4" stroke="#eee"/>
+<text x="8" y="174.4" font-size="11" font-family="sans-serif">1000 ms</text>
+<line x1="70" y1="85.5" x2="590" y2="85.5" stroke="#eee"/>
+<text x="8" y="89.5" font-size="11" font-family="sans-serif">10000 ms</text>
+<text x="58.0" y="368" font-size="11" font-family="sans-serif">0.5</text>
+<text x="274.7" y="368" font-size="11" font-family="sans-serif">0.75</text>
+<text x="404.7" y="368" font-size="11" font-family="sans-serif">0.9</text>
+<text x="578.0" y="368" font-size="11" font-family="sans-serif">1.1</text>
+<polyline fill="none" stroke="#444" stroke-width="2" points="70.0,113.0 286.7,89.3 416.7,87.5 590.0,79.8"/>
+<circle cx="70.0" cy="113.0" r="3.5" fill="#444"/>
+<circle cx="286.7" cy="89.3" r="3.5" fill="#444"/>
+<circle cx="416.7" cy="87.5" r="3.5" fill="#444"/>
+<circle cx="590.0" cy="79.8" r="3.5" fill="#444"/>
+<polyline fill="none" stroke="#1b7f4e" stroke-width="2" points="70.0,216.8 286.7,221.9 416.7,225.0 590.0,256.8"/>
+<circle cx="70.0" cy="216.8" r="3.5" fill="#1b7f4e"/>
+<circle cx="286.7" cy="221.9" r="3.5" fill="#1b7f4e"/>
+<circle cx="416.7" cy="225.0" r="3.5" fill="#1b7f4e"/>
+<circle cx="590.0" cy="256.8" r="3.5" fill="#1b7f4e"/>
+<polyline fill="none" stroke="#b35c00" stroke-width="2" points="70.0,104.9 286.7,71.0 416.7,71.6 590.0,94.5"/>
+<circle cx="70.0" cy="104.9" r="3.5" fill="#b35c00"/>
+<circle cx="286.7" cy="71.0" r="3.5" fill="#b35c00"/>
+<circle cx="416.7" cy="71.6" r="3.5" fill="#b35c00"/>
+<circle cx="590.0" cy="94.5" r="3.5" fill="#b35c00"/>
+<polyline fill="none" stroke="#6a3d9a" stroke-width="2" points="70.0,90.5 286.7,90.0 416.7,109.2 590.0,87.2"/>
+<circle cx="70.0" cy="90.5" r="3.5" fill="#6a3d9a"/>
+<circle cx="286.7" cy="90.0" r="3.5" fill="#6a3d9a"/>
+<circle cx="416.7" cy="109.2" r="3.5" fill="#6a3d9a"/>
+<circle cx="590.0" cy="87.2" r="3.5" fill="#6a3d9a"/>
+<polyline fill="none" stroke="#1f4e99" stroke-width="2" points="70.0,103.9 286.7,116.4 416.7,81.9 590.0,89.9"/>
+<circle cx="70.0" cy="103.9" r="3.5" fill="#1f4e99"/>
+<circle cx="286.7" cy="116.4" r="3.5" fill="#1f4e99"/>
+<circle cx="416.7" cy="81.9" r="3.5" fill="#1f4e99"/>
+<circle cx="590.0" cy="89.9" r="3.5" fill="#1f4e99"/>
+<polyline fill="none" stroke="#a11d3a" stroke-width="2" points="70.0,81.7 286.7,88.3 416.7,79.4 590.0,71.7"/>
+<circle cx="70.0" cy="81.7" r="3.5" fill="#a11d3a"/>
+<circle cx="286.7" cy="88.3" r="3.5" fill="#a11d3a"/>
+<circle cx="416.7" cy="79.4" r="3.5" fill="#a11d3a"/>
+<circle cx="590.0" cy="71.7" r="3.5" fill="#a11d3a"/>
+<line x1="430" y1="48" x2="452" y2="48" stroke="#444" stroke-width="2"/>
+<text x="458" y="52" font-size="12" font-family="sans-serif">normal</text>
+<line x1="430" y1="66" x2="452" y2="66" stroke="#1b7f4e" stroke-width="2"/>
+<text x="458" y="70" font-size="12" font-family="sans-serif">simple</text>
+<line x1="430" y1="84" x2="452" y2="84" stroke="#b35c00" stroke-width="2"/>
+<text x="458" y="88" font-size="12" font-family="sans-serif">fifo</text>
+<line x1="430" y1="102" x2="452" y2="102" stroke="#6a3d9a" stroke-width="2"/>
+<text x="458" y="106" font-size="12" font-family="sans-serif">fixed</text>
+<line x1="430" y1="120" x2="452" y2="120" stroke="#1f4e99" stroke-width="2"/>
+<text x="458" y="124" font-size="12" font-family="sans-serif">edf</text>
+<line x1="430" y1="138" x2="452" y2="138" stroke="#a11d3a" stroke-width="2"/>
+<text x="458" y="142" font-size="12" font-family="sans-serif">slack</text>
+<text x="250" y="400" font-size="12" font-family="sans-serif">offered load / measured capacity</text>
+</svg>

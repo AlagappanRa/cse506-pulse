@@ -1,0 +1,7 @@
+local=2 global=0
+local=1000 global=11876
+local=2179 global=26544
+local=3560 global=38085
+local=4815 global=50049
+local=7628 global=56099
+EXIT: unregistered from user space

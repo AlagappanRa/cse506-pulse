@@ -1,0 +1,9 @@
+OK g_fixed_t1
+OK g_fixed_t2
+OK g_fixed_t3
+OK g_edf_t1
+OK g_edf_t2
+OK g_edf_t3
+OK g_slack_t1
+OK g_slack_t2
+OK g_slack_t3

@@ -1,0 +1,8 @@
+pulse ready mode=slack quota=4 bg_slice_us=2000 est_scale=200 partial=8
+crit=27773 bg=7135 kick=11681 idle=10878 fallback=0 stale=1449
+crit=56749 bg=14730 kick=24149 idle=21828 fallback=0 stale=2657
+crit=86246 bg=22522 kick=37103 idle=32683 fallback=0 stale=4385
+crit=114156 bg=29669 kick=48970 idle=43079 fallback=0 stale=6294
+crit=129836 bg=33581 kick=55269 idle=49892 fallback=0 stale=7191
+crit=129836 bg=33581 kick=55269 idle=49892 fallback=0 stale=7191
+EXIT: unregistered from user space

@@ -1,0 +1,7 @@
+pulse ready mode=edf quota=4 bg_slice_us=2000 crit_slice_us=0 est_scale=100 partial=8
+crit=32719 bg=6107 kick=10317 idle=19692 fallback=0 stale=32
+crit=63271 bg=14263 kick=24484 idle=30121 fallback=0 stale=1368
+crit=93229 bg=22255 kick=38129 idle=40815 fallback=0 stale=2888
+crit=123659 bg=30362 kick=51957 idle=51674 fallback=0 stale=3726
+crit=140018 bg=34773 kick=59546 idle=57028 fallback=0 stale=4107
+EXIT: unregistered from user space

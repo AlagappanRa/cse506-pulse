@@ -1,0 +1,6 @@
+date=2026-12-11T00:16:03+01:00
+policy=fifo load=0.50 trial=5 seed=10550
+capacity_eps=9964 events=200000
+md2 : active raid1 sdb4[0] sda4[1]
+      1943681088 blocks super 1.2 [2/2] [UU]
+      [===>.................]  resync = 15.0% (291726656/1943681088) finish=207.6min speed=132572K/sec

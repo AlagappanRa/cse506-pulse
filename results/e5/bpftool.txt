@@ -1,0 +1,76 @@
+204: lsm  name restrict_filesystems  tag 31efb7c56239148b  gpl run_time_ns 104020 run_cnt 273
+	loaded_at 2026-12-10T23:53:10+0100  uid 0
+	xlated 520B  jited 289B  memlock 4096B  map_ids 97
+	btf_id 241
+205: cgroup_device  name sd_devices  tag b04cb30861e0d078  gpl
+	loaded_at 2026-12-10T23:53:10+0100  uid 0
+	xlated 744B  jited 452B  memlock 4096B
+206: cgroup_skb  name sd_fw_egress  tag 772db7720b2728e9  gpl
+	loaded_at 2026-12-10T23:53:10+0100  uid 0
+	xlated 64B  jited 59B  memlock 4096B
+207: cgroup_skb  name sd_fw_ingress  tag 772db7720b2728e9  gpl
+	loaded_at 2026-12-10T23:53:10+0100  uid 0
+	xlated 64B  jited 59B  memlock 4096B
+208: cgroup_device  name sd_devices  tag 470479e7b2a42bb5  gpl
+	loaded_at 2026-12-10T23:53:10+0100  uid 0
+	xlated 184B  jited 106B  memlock 4096B
+212: cgroup_device  name sd_devices  tag 925aa739a35aee81  gpl
+	loaded_at 2026-12-10T23:53:10+0100  uid 0
+	xlated 560B  jited 356B  memlock 4096B
+223: cgroup_device  name sd_devices  tag 99aee04c1c96cc7e  gpl
+	loaded_at 2026-12-10T23:53:11+0100  uid 0
+	xlated 464B  jited 293B  memlock 4096B
+224: cgroup_skb  name sd_fw_egress  tag 772db7720b2728e9  gpl
+	loaded_at 2026-12-10T23:53:11+0100  uid 0
+	xlated 64B  jited 59B  memlock 4096B
+225: cgroup_skb  name sd_fw_ingress  tag 772db7720b2728e9  gpl
+	loaded_at 2026-12-10T23:53:11+0100  uid 0
+	xlated 64B  jited 59B  memlock 4096B
+233: cgroup_device  name sd_devices  tag 9f0126175d483e7a  gpl
+	loaded_at 2026-12-10T23:53:11+0100  uid 0
+	xlated 504B  jited 314B  memlock 4096B
+239: cgroup_sysctl  name sysctl_monitor  tag 2953fbb83d3292b5  gpl
+	loaded_at 2026-12-10T23:53:11+0100  uid 998
+	xlated 1240B  jited 787B  memlock 4096B  map_ids 106,109,107
+	btf_id 264
+241: cgroup_device  name sd_devices  tag 9f0126175d483e7a  gpl
+	loaded_at 2026-12-10T23:53:11+0100  uid 0
+	xlated 504B  jited 314B  memlock 4096B
+242: cgroup_skb  name sd_fw_egress  tag 772db7720b2728e9  gpl
+	loaded_at 2026-12-10T23:53:11+0100  uid 0
+	xlated 64B  jited 59B  memlock 4096B
+243: cgroup_skb  name sd_fw_ingress  tag 772db7720b2728e9  gpl
+	loaded_at 2026-12-10T23:53:11+0100  uid 0
+	xlated 64B  jited 59B  memlock 4096B
+2111: struct_ops  name pulse_select_cpu  tag 003627fbe72d6a90  gpl run_time_ns 16417846 run_cnt 31978
+	loaded_at 2026-12-11T05:11:58+0100  uid 0
+	xlated 1568B  jited 903B  memlock 4096B  map_ids 1730,1728,1734,1729,1737
+	btf_id 1764
+2113: struct_ops  name pulse_enqueue  tag a88e7b04c95bfc33  gpl run_time_ns 13596881 run_cnt 17773
+	loaded_at 2026-12-11T05:11:58+0100  uid 0
+	xlated 2984B  jited 1683B  memlock 4096B  map_ids 1734,1738,1737,1730,1728,1729,1731
+	btf_id 1764
+2114: struct_ops  name pulse_dispatch  tag fa45d1c59d6e18ba  gpl run_time_ns 32581035 run_cnt 51717
+	loaded_at 2026-12-11T05:11:58+0100  uid 0
+	xlated 392B  jited 211B  memlock 4096B  map_ids 1732,1734,1737
+	btf_id 1764
+2115: struct_ops  name pulse_running  tag 68722d31e5410284  gpl run_time_ns 4977763 run_cnt 39977
+	loaded_at 2026-12-11T05:11:58+0100  uid 0
+	xlated 424B  jited 264B  memlock 4096B  map_ids 1730,1731,1738,1734,1737
+	btf_id 1764
+2116: struct_ops  name pulse_stopping  tag 346486d00789c861  gpl run_time_ns 5082701 run_cnt 39977
+	loaded_at 2026-12-11T05:11:58+0100  uid 0
+	xlated 496B  jited 304B  memlock 4096B  map_ids 1731,1730,1734,1737
+	btf_id 1764
+2117: struct_ops  name pulse_enable  tag 718945c9ba6d7be4  gpl run_time_ns 1160 run_cnt 9
+	loaded_at 2026-12-11T05:11:58+0100  uid 0
+	xlated 160B  jited 110B  memlock 4096B  map_ids 1730,1738,1734,1737
+	btf_id 1764
+2118: struct_ops  name pulse_init  tag b078eeecf06dd688  gpl run_time_ns 1660 run_cnt 1
+	loaded_at 2026-12-11T05:11:58+0100  uid 0
+	xlated 88B  jited 64B  memlock 4096B  map_ids 1734,1737
+	btf_id 1764
+2119: struct_ops  name pulse_exit  tag 11ab5b228921e73d  gpl run_time_ns 1280 run_cnt 1
+	loaded_at 2026-12-11T05:11:58+0100  uid 0
+	xlated 240B  jited 159B  memlock 4096B  map_ids 1736,1734,1735,1737
+	btf_id 1764

@@ -1,0 +1,6 @@
+date=2026-12-10T23:59:51+01:00
+policy=slack load=0.90 trial=1 seed=10190
+capacity_eps=9964 events=200000
+md2 : active raid1 sdb4[0] sda4[1]
+      1943681088 blocks super 1.2 [2/2] [UU]
+      [=>...................]  resync =  8.4% (164548160/1943681088) finish=218.0min speed=135966K/sec

@@ -1,0 +1,4 @@
+obs calibrate_ns=836727 iters_per_us=2390
+obs analytical_capacity_eps=9964.0 lambda_eps=10960.4 policy=normal
+obs elapsed_s=20.043 throughput_eps=6720.6
+obs completions=134701 drops=65299 p50_us=1186635 p99_us=8171563 p999_us=8636482 bg_iters=7983014102

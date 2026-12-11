@@ -1,0 +1,6 @@
+.DS_Store
+*.csv
+HETZNER_SERVER.md
+PULSE_HANDOFF.md
+PULSE_FINISH_PLAN.md
+results/verify_results.sh

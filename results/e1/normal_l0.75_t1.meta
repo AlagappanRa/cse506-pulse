@@ -1,0 +1,6 @@
+date=2026-12-11T00:44:21+01:00
+policy=normal load=0.75 trial=1 seed=10175
+capacity_eps=9964 events=200000
+md2 : active raid1 sdb4[0] sda4[1]
+      1943681088 blocks super 1.2 [2/2] [UU]
+      [=====>...............]  resync = 26.1% (507587648/1943681088) finish=187.8min speed=127407K/sec

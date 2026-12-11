@@ -1,0 +1,39 @@
+date=2026-12-10T23:58:50+01:00
+uname=7.0.0-43-generic
+capacity_eps=9964
+events=200000
+trials=5
+tools=v7.0
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           43 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  12
+On-line CPU(s) list:                     0-11
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 5 3600 6-Core Processor
+CPU family:                              23
+Model:                                   113
+Thread(s) per core:                      2
+Core(s) per socket:                      6
+Socket(s):                               1
+Stepping:                                0
+Frequency boost:                         enabled
+--- mdstat ---
+Personalities : [raid1] 
+md1 : active raid1 sdb3[0] sda3[1]
+      8379392 blocks super 1.2 [2/2] [UU]
+      	resync=DELAYED
+      bitmap: 1/1 pages [4KB], 65536KB chunk
+
+md2 : active raid1 sdb4[0] sda4[1]
+      1943681088 blocks super 1.2 [2/2] [UU]
+      [=>...................]  resync =  8.0% (156418368/1943681088) finish=220.5min speed=135046K/sec
+      bitmap: 15/15 pages [60KB], 65536KB chunk
+
+md0 : active raid1 sdb2[0] sda2[1]
+      1046528 blocks super 1.2 [2/2] [UU]
+      bitmap: 0/1 pages [0KB], 65536KB chunk
+
+unused devices: <none>
+governor=performance
